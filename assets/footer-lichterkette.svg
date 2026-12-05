@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="280" height="76" viewBox="0 0 280 76">
+  <title>Sanft funkelnde Lichterkette</title>
+  <style>
+    .licht { animation: schimmern 3.6s ease-in-out infinite alternate; }
+    .b { animation-duration: 2.8s; animation-delay: -1.9s; }
+    .c { animation-duration: 4.1s; animation-delay: -3.1s; }
+    .d { animation-delay: -1.4s; }
+    .e { animation-duration: 3.2s; animation-delay: -2.7s; }
+    @keyframes schimmern { 0%,12% { opacity: .46; } 85%,100% { opacity: 1; } }
+    @media (prefers-reduced-motion: reduce) { .licht { animation: none; } }
+  </style>
+  <defs>
+    <radialGradient id="schein">
+      <stop stop-color="#ffe4a3" stop-opacity=".85"/>
+      <stop offset=".27" stop-color="#ffce76" stop-opacity=".59"/>
+      <stop offset=".58" stop-color="#ffb24e" stop-opacity=".19"/>
+      <stop offset="1" stop-color="#f6ad4d" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="glas" x2="1" y2="1" gradientUnits="objectBoundingBox">
+      <stop stop-color="#fffadf"/><stop offset=".58" stop-color="#ffe1a3"/><stop offset="1" stop-color="#efac55"/>
+    </linearGradient>
+    <g id="birne">
+      <circle cy="10" r="20" fill="url(#schein)"/>
+      <path d="M-2.4 4.5Q-4.9 9.5-3.1 14.3Q-.3 20.4 2.7 14.4Q4.6 10 2.4 4.5Z" fill="url(#glas)"/>
+      <path d="M-1.6 8Q-2.4 10.4-1.7 12.6" stroke="#fff9dc" stroke-linecap="round" fill="none"/>
+    </g>
+    <g id="fassung">
+      <path d="M0 0v3.2" stroke="#7d735b" stroke-width="1.7"/>
+      <rect x="-2.6" y="2.6" width="5.2" height="3.6" rx=".8" fill="#978567"/>
+    </g>
+  </defs>
+  <path d="M0 9Q140 59 280 9" fill="none" stroke="#0a111d" stroke-width="3.4"/>
+  <path d="M0 8Q140 58 280 8" fill="none" stroke="#978767" stroke-width="1.3"/>
+  <g transform="translate(23 16) rotate(-17)"><use xlink:href="#birne" class="licht"/><use xlink:href="#fassung"/></g>
+  <g transform="translate(72 27) rotate(-6)"><use xlink:href="#birne" class="licht b"/><use xlink:href="#fassung"/></g>
+  <g transform="translate(122 33) rotate(5)"><use xlink:href="#birne" class="licht c"/><use xlink:href="#fassung"/></g>
+  <g transform="translate(174 32) rotate(11)"><use xlink:href="#birne" class="licht d"/><use xlink:href="#fassung"/></g>
+  <g transform="translate(227 23) rotate(9)"><use xlink:href="#birne" class="licht e"/><use xlink:href="#fassung"/></g>
+</svg>

@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101b2c">
+  <meta name="description" content="24 illustrierte Winterbilder hinter den Türchen deines Adventskalenders.">
+  <title>Tanwen's Adeventskalender · Tanwentales</title>
+  <link rel="icon" href="assets/stern.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="kalender.css">
+  <script defer src="assets/lichterkette.js"></script>
+  <script defer src="assets/bilder-lokal.js"></script>
+  <script defer src="kalender.js"></script>
+</head>
+<body>
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
+    <symbol id="stern" viewBox="0 0 32 32"><path fill="currentColor" d="m16 0 2.2 11.6 8.7-6.7-6.6 8.8L32 16l-11.7 2.3 6.6 8.8-8.7-6.7L16 32l-2.2-11.6-8.7 6.7 6.6-8.8L0 16l11.7-2.3-6.6-8.8 8.7 6.7z"/></symbol>
+    <symbol id="flocke" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"><path id="arm" d="M12 2v20M8.8 4.5 12 7l3.2-2.5m-6.4 15 3.2-2.5 3.2 2.5"/><use href="#arm" transform="rotate(60 12 12)"/><use href="#arm" transform="rotate(120 12 12)"/></g></symbol>
+    <symbol id="tanne" viewBox="0 0 24 24"><path d="m12 2-4.5 6H10l-5 5.5h3l-5 5.4h18l-5-5.4h3L14 8h2.5L12 2Zm0 17v3" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></symbol>
+    <symbol id="mond" viewBox="0 0 24 24"><path d="M17.9 17.5A8 8 0 0 1 8 6.1a8 8 0 1 0 9.9 11.4Z" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="m17.5 3 .8 3.3 3.1.7-3.1.8-.8 3.2-.8-3.2-3.1-.8 3.1-.7z" fill="currentColor"/></symbol>
+    <symbol id="funkeln" viewBox="0 0 24 24"><path d="m10 3 1.8 6.2L17 11l-5.2 1.8L10 19l-1.6-6.2L3 11l5.4-1.8Z" fill="none" stroke="currentColor" stroke-width="1.2"/><path d="m18.7 13 .8 2.9 2.5.7-2.5.8-.8 2.8-.7-2.8-2.5-.8 2.5-.7z" fill="currentColor"/></symbol>
+    <symbol id="schloss" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M7.5 10V7a4.5 4.5 0 0 1 9 0v3"/><rect x="4.5" y="10" width="15" height="11" rx="2"/><path d="M12 14v3"/></g></symbol>
+    <symbol id="katze" viewBox="0 0 24 24">
+      <g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M4.5 10 4 3l5.5 4a12 12 0 0 1 5 0L20 3l-.5 7c1 1.4 1.5 2.8 1.5 4.2 0 4.2-4 7-9 7s-9-2.8-9-7c0-1.4.5-2.8 1.5-4.2Z"/>
+        <path d="m1 14 5 1m-4 3 4-1m17-3-5 1m4 3-4-1"/>
+      </g>
+      <g fill="currentColor"><circle cx="8.5" cy="12.5" r="1"/><circle cx="15.5" cy="12.5" r="1"/><path d="M10.3 15h3.4L12 17Z"/></g>
+    </symbol>
+  </defs></svg>
+  <header class="masthead">
+    <div class="shell mast-inner">
+      <div class="brand"><svg aria-hidden="true"><use href="#stern"/></svg>Tanwentales</div>
+      <button class="snow-toggle" id="snow-toggle" type="button" aria-pressed="true"><svg aria-hidden="true"><use href="#flocke"/></svg>Schneefall<span class="switch" aria-hidden="true"></span></button>
+    </div>
+  </header>
+  <div class="header-lights" aria-hidden="true"></div>
+  <main class="shell">
+    <div class="intro">
+      <h1>Tanwen's Adeventskalender</h1>
+      <div class="progress-box">
+        <div><svg aria-hidden="true"><use href="#katze"/></svg><span id="counter" role="status">0 von 24 geöffnet</span></div>
+        <progress value="0" max="24" aria-label="Geöffnete Türchen"></progress>
+      </div>
+    </div>
+    <section class="frame" aria-label="Die 24 Adventstürchen">
+      <div id="grid" class="grid"></div>
+      <svg class="garland" aria-hidden="true"></svg>
+    </section>
+    <p id="storage-note" hidden>Dein Browser kann den Kalenderstand nur für diesen Besuch behalten.</p>
+    <noscript>Bitte aktiviere JavaScript, um die Türchen zu öffnen.</noscript>
+  </main>
+  <footer class="winter-footer" aria-hidden="true"></footer>
+  <canvas id="snow" aria-hidden="true"></canvas>
+  <dialog id="viewer" aria-labelledby="modal-title">
+    <div class="photo-frame">
+      <button id="close" type="button" aria-label="Bild schließen" autofocus><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+      <img id="picture" alt="">
+      <p id="photo-error" hidden>Dieses Bild konnte nicht geladen werden.</p>
+    </div>
+    <div class="caption"><div><div class="eyebrow" id="modal-day"></div><h2 id="modal-title"></h2></div><svg aria-hidden="true"><use href="#stern"/></svg></div>
+    <nav id="gallery-nav" aria-label="Bilder durchblättern" hidden>
+      <button type="button" id="prev" aria-label="Vorheriges Bild">‹</button>
+      <span id="position" role="status"></span>
+      <button type="button" id="next" aria-label="Nächstes Bild">›</button>
+    </nav>
+  </dialog>
+</body>
+</html>
