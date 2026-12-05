@@ -59,6 +59,16 @@ dialog[open]{animation:arrive .24s ease-out}@keyframes arrive{from{opacity:0;tra
   min-height:64px;
   background:#0e1929;
 }
+.photo-frame:has(img[width]:not([hidden])){
+  aspect-ratio:var(--photo-ratio);
+  max-height:var(--photo-height);
+}
+.photo-frame img[width]{
+  position:absolute;
+  inset:0;
+  height:100%;
+}
+#close{z-index:1}
 .photo-frame img{
   display:block;
   width:100%;
@@ -67,7 +77,7 @@ dialog[open]{animation:arrive .24s ease-out}@keyframes arrive{from{opacity:0;tra
   object-fit:contain;
 }
 #close{position:absolute;right:12px;top:12px;width:40px;height:40px;display:grid;place-items:center;border:1px solid #fff7;border-radius:50%;background:#122139db}#close svg{width:21px}
-.caption{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 18px}.caption h2{font:normal 2rem/1.2 var(--serif);margin-top:3px}.caption h2{overflow-wrap:anywhere}.caption>svg{flex:none;width:27px;height:27px;color:var(--gold)}
+.caption{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 18px}.caption h2{font:normal 2rem/1.2 var(--serif);margin-top:3px}.caption h2{overflow-wrap:anywhere}#original{font-size:.85rem;color:var(--gold);text-underline-offset:.2em;text-align:right}
 body:has(dialog[open]){overflow:hidden}
 @media(min-width:1550px){.grid{gap:20px}}
 @media(max-width:850px){.shell{width:93%}.grid{padding:35px 30px 38px;gap:11px}.door{aspect-ratio:1.25}.num{font-size:2.1rem}}

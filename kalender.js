@@ -99,6 +99,8 @@ async function loadAlbums() {
       }
     } catch { /* Statische Vorschau ohne Jekyll verwendet die lokale Bilderliste. */ }
   }
+  const optimized = new Map(Object.entries(typeof webFotos === 'undefined' ? {} : webFotos)
+    .map(([path, photo]) => [path.normalize('NFC'), photo]));
   for (const path of paths) {
     const match = /^\/assets\/tuerchen\/(\d{2})\/([^.\/][^/]*\.(?:jpe?g|jfif|png|webp|gif|avif|bmp|svg))$/i.exec(path);
     if (!match) continue;
@@ -106,7 +108,7 @@ async function loadAlbums() {
     if (!validDay(day)) continue;
     const name = match[2];
     albums.get(day).push({
-      name, sequence:imageSequence(name),
+      name, sequence:imageSequence(name), web:optimized.get(path.normalize('NFC')),
       src:'assets/tuerchen/'+match[1]+'/'+encodeURIComponent(name)
     });
   }
@@ -127,7 +129,7 @@ function paintDoor(button, day, limit) {
   const isOpen = !isLocked && opened.has(day) && hasCover(album);
   button.disabled = isLocked || !hasCover(album);
   button.classList.toggle('opened', isOpen);
-  if (isOpen) button.style.setProperty('--photo','url("'+album[0].src+'")');
+  if (isOpen) button.style.setProperty('--photo','url("'+(album[0].web?.thumb || album[0].src)+'")');
   else button.style.removeProperty('--photo');
   button.querySelector('use').setAttribute('href', isLocked ? '#schloss' : button.dataset.motif);
   const hint = isLocked ? 'ab '+day+'. Dezember' : !album.length ? 'noch keine Bilder' : !hasCover(album) ? 'Startbild 01 fehlt' : isOpen ? 'Bilder erneut ansehen' : 'öffnen';
@@ -173,26 +175,70 @@ function sparkle(button) {
 const picture = document.querySelector('#picture');
 const previous = document.querySelector('#prev');
 const next = document.querySelector('#next');
+const original = document.querySelector('#original');
+let upcoming = null;
+let direction = 1;
+
+function setPhotoSource(image, photo) {
+  if (photo.web) {
+    const {width, height, versions} = photo.web;
+    // Das Dialogbild wird durch Bildschirmbreite und verfügbare Höhe begrenzt.
+    const ratio = width / height;
+    image.sizes = 'min(96vw, 960px, max(1px, calc((96dvh - 8.5rem) * '+ratio+')))';
+    image.srcset = versions.map(version => version.src+' '+version.width+'w').join(', ');
+    image.src = versions[versions.length-1].src;
+  } else {
+    image.removeAttribute('srcset');
+    image.removeAttribute('sizes');
+    image.src = photo.src;
+  }
+}
 function displaySlide(index) {
   const album = albums.get(activeDay);
   if (!album || index < 0 || index >= album.length) return;
+  direction = index < slide && index !== 0 ? -1 : 1;
   slide = index;
   const photo = album[index];
   picture.hidden = false;
   document.querySelector('#photo-error').hidden = true;
   picture.alt = 'Türchen '+activeDay+', Bild '+(index+1)+' von '+album.length;
-  picture.src = photo.src;
+  original.href = photo.src;
+  if (photo.web) {
+    viewer.style.setProperty('--photo-ratio', photo.web.width / photo.web.height);
+    picture.width = photo.web.width;
+    picture.height = photo.web.height;
+  } else {
+    viewer.style.removeProperty('--photo-ratio');
+    picture.removeAttribute('width');
+    picture.removeAttribute('height');
+  }
+  setPhotoSource(picture, photo);
   document.querySelector('#position').textContent = 'Bild '+(index+1)+' von '+album.length;
   document.querySelector('#gallery-nav').hidden = album.length < 2;
   previous.disabled = index === 0;
   next.disabled = index === album.length-1;
 }
 picture.addEventListener('load', () => {
-  if (picture.naturalWidth && picture.naturalHeight) {
+  const album = albums.get(activeDay);
+  if (!album) return;
+  if (!album[slide].web && picture.naturalWidth && picture.naturalHeight) {
     viewer.style.setProperty('--photo-ratio', picture.naturalWidth / picture.naturalHeight);
+  }
+  const neighbor = album[slide + direction];
+  if (neighbor && !navigator.connection?.saveData) {
+    upcoming = new Image();
+    upcoming.fetchPriority = 'low';
+    setPhotoSource(upcoming, neighbor);
   }
 });
 picture.addEventListener('error', () => {
+  const photo = albums.get(activeDay)?.[slide];
+  if (photo && picture.hasAttribute('srcset')) {
+    picture.removeAttribute('srcset');
+    picture.removeAttribute('sizes');
+    picture.src = photo.src;
+    return;
+  }
   viewer.style.removeProperty('--photo-ratio');
   picture.hidden = true;
   document.querySelector('#photo-error').hidden = false;
@@ -225,7 +271,7 @@ function reveal(day, button) {
   pending = setTimeout(() => {
     refreshCalendar();
     if (activeDay === day && !viewer.open) viewer.showModal();
-  }, fresh && !reducedMotion.matches ? 530 : 0);
+  }, fresh && !reducedMotion.matches ? 120 : 0);
 }
 async function startCalendar() {
   await loadAlbums();
@@ -255,6 +301,7 @@ viewer.addEventListener('click',event=>{
 });
 viewer.addEventListener('close', () => {
   activeDay = null;
+  upcoming = null;
   trigger?.focus({preventScroll:true});
 });
 
