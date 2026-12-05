@@ -77,7 +77,9 @@ dialog[open]{animation:arrive .24s ease-out}@keyframes arrive{from{opacity:0;tra
   object-fit:contain;
 }
 #close{position:absolute;right:12px;top:12px;width:40px;height:40px;display:grid;place-items:center;border:1px solid #fff7;border-radius:50%;background:#122139db}#close svg{width:21px}
-.caption{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 18px}.caption h2{font:normal 2rem/1.2 var(--serif);margin-top:3px}.caption h2{overflow-wrap:anywhere}#original{font-size:.85rem;color:var(--gold);text-underline-offset:.2em;text-align:right}
+.caption{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 18px}.caption h2{font:normal 2rem/1.2 var(--serif);margin-top:3px}.caption h2{overflow-wrap:anywhere}
+#original{display:grid;place-items:center;flex:none;width:44px;height:44px;color:var(--gold);border-radius:50%}
+#original:focus-visible{outline:2px solid currentColor;outline-offset:2px}
 body:has(dialog[open]){overflow:hidden}
 @media(min-width:1550px){.grid{gap:20px}}
 @media(max-width:850px){.shell{width:93%}.grid{padding:35px 30px 38px;gap:11px}.door{aspect-ratio:1.25}.num{font-size:2.1rem}}

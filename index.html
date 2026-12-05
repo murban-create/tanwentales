@@ -7,10 +7,10 @@
   <meta name="description" content="24 illustrierte Winterbilder hinter den Türchen deines Adventskalenders.">
   <title>Tanwen's Adeventskalender · Tanwentales</title>
   <link rel="icon" href="assets/stern.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="kalender.css">
+  <link rel="stylesheet" href="kalender.css?v=stern">
   <script defer src="assets/lichterkette.js"></script>
-  <script defer src="assets/bilder-lokal.js"></script>
-  <script defer src="kalender.js"></script>
+  <script defer src="assets/bilder-lokal.js?v=3"></script>
+  <script defer src="kalender.js?v=3"></script>
 </head>
 <body>
   <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
@@ -55,10 +55,11 @@
   <dialog id="viewer" aria-labelledby="modal-title">
     <div class="photo-frame">
       <button id="close" type="button" aria-label="Bild schließen" autofocus><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+      <img id="quick-picture" alt="" hidden>
       <img id="picture" alt="" decoding="async">
       <p id="photo-error" hidden>Dieses Bild konnte nicht geladen werden.</p>
     </div>
-    <div class="caption"><div><div class="eyebrow" id="modal-day"></div><h2 id="modal-title"></h2></div><a id="original" target="_blank" rel="noopener">Original öffnen</a></div>
+    <div class="caption"><div><div class="eyebrow" id="modal-day"></div><h2 id="modal-title"></h2></div><a id="original" target="_blank" rel="noopener" aria-label="Originalfoto in neuem Tab öffnen" title="Originalfoto öffnen"><svg width="27" height="27" viewBox="0 0 32 32" aria-hidden="true"><use href="#stern"/></svg></a></div>
     <nav id="gallery-nav" aria-label="Bilder durchblättern" hidden>
       <button type="button" id="prev" aria-label="Vorheriges Bild">‹</button>
       <span id="position" role="status"></span>

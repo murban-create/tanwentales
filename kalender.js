@@ -172,12 +172,37 @@ function sparkle(button) {
   button.classList.add('flare');
   setTimeout(()=>{sparks.remove();button.classList.remove('flare');},850);
 }
-const picture = document.querySelector('#picture');
+let picture = document.querySelector('#picture');
+const preview = document.querySelector('#quick-picture');
 const previous = document.querySelector('#prev');
 const next = document.querySelector('#next');
 const original = document.querySelector('#original');
-let upcoming = null;
-let direction = 1;
+const previewRequests = new Set();
+const decodedPhotos = new Map();
+let slideRequest = 0;
+let detailTimer = 0;
+
+// Ein Paket pro Türchen enthält eine sofort nutzbare Ansicht für jede Pfeilposition.
+function registerAlbumPreviews(day, images) {
+  const previews = new Map(Object.entries(images).map(([name, src]) => [name.normalize('NFC'), src]));
+  for (const photo of albums.get(day) || []) {
+    photo.preview = previews.get(photo.name.normalize('NFC'));
+  }
+  if (activeDay === day && !preview.hidden) {
+    const current = albums.get(day)[slide];
+    if (current?.preview) preview.src = current.preview;
+  }
+}
+function warmPreviews(day) {
+  const src = typeof vorschauPakete !== 'undefined' && vorschauPakete[day];
+  if (!src || previewRequests.has(day)) return;
+  previewRequests.add(day);
+  const script = document.createElement('script');
+  script.src = src;
+  script.onload = () => script.remove();
+  script.onerror = () => { previewRequests.delete(day); script.remove(); };
+  document.head.append(script);
+}
 
 function setPhotoSource(image, photo) {
   if (photo.web) {
@@ -193,56 +218,104 @@ function setPhotoSource(image, photo) {
     image.src = photo.src;
   }
 }
+function loadDetail(photo, priority) {
+  const cached = decodedPhotos.get(photo);
+  if (cached) {
+    cached.image.fetchPriority = priority;
+    return cached.ready;
+  }
+  const image = new Image();
+  image.decoding = 'async';
+  image.fetchPriority = priority;
+  if (photo.web) {
+    image.width = photo.web.width;
+    image.height = photo.web.height;
+  }
+  const ready = new Promise(resolve => {
+    image.onload = async () => {
+      // Das vorbereitete Element selbst kommt in den Dialog, inklusive dekodierter Pixel.
+      try { await image.decode(); } catch { /* Bereits geladene Bilder bleiben nutzbar. */ }
+      resolve(image);
+    };
+    image.onerror = () => {
+      if (decodedPhotos.has(photo) && image.hasAttribute('srcset')) {
+        image.removeAttribute('srcset');
+        image.removeAttribute('sizes');
+        image.src = photo.src;
+      } else {
+        decodedPhotos.delete(photo);
+        resolve(null);
+      }
+    };
+  });
+  decodedPhotos.set(photo, {image, ready});
+  setPhotoSource(image, photo);
+  return ready;
+}
+function keepDetails(photos) {
+  for (const [photo, entry] of decodedPhotos) {
+    if (photos.includes(photo)) continue;
+    decodedPhotos.delete(photo);
+    entry.image.onload = entry.image.onerror = null;
+    entry.image.removeAttribute('srcset');
+    entry.image.removeAttribute('src');
+  }
+}
 function displaySlide(index) {
   const album = albums.get(activeDay);
   if (!album || index < 0 || index >= album.length) return;
-  direction = index < slide && index !== 0 ? -1 : 1;
+  const direction = index > 0 && index < slide ? -1 : 1;
   slide = index;
+  const request = ++slideRequest;
   const photo = album[index];
-  picture.hidden = false;
-  document.querySelector('#photo-error').hidden = true;
-  picture.alt = 'Türchen '+activeDay+', Bild '+(index+1)+' von '+album.length;
+  const alt = 'Türchen '+activeDay+', Bild '+(index+1)+' von '+album.length;
+  const error = document.querySelector('#photo-error');
+  error.hidden = true;
+  picture.hidden = true;
   original.href = photo.src;
+  const quickSrc = photo.preview || photo.web?.instant || photo.web?.thumb;
+  preview.hidden = !quickSrc;
   if (photo.web) {
     viewer.style.setProperty('--photo-ratio', photo.web.width / photo.web.height);
-    picture.width = photo.web.width;
-    picture.height = photo.web.height;
+    preview.width = photo.web.width;
+    preview.height = photo.web.height;
   } else {
     viewer.style.removeProperty('--photo-ratio');
-    picture.removeAttribute('width');
-    picture.removeAttribute('height');
   }
-  setPhotoSource(picture, photo);
+  if (quickSrc) {
+    preview.alt = alt;
+    preview.src = quickSrc;
+  }
   document.querySelector('#position').textContent = 'Bild '+(index+1)+' von '+album.length;
   document.querySelector('#gallery-nav').hidden = album.length < 2;
   previous.disabled = index === 0;
   next.disabled = index === album.length-1;
+
+  clearTimeout(detailTimer);
+  keepDetails([album[index-1], photo, album[index+1]]);
+  async function showDetail() {
+    const image = await loadDetail(photo, 'high');
+    if (request !== slideRequest || !activeDay) return;
+    if (!image) {
+      error.hidden = !preview.hidden;
+      return;
+    }
+    image.id = 'picture';
+    image.alt = alt;
+    if (!photo.web && image.naturalHeight) {
+      viewer.style.setProperty('--photo-ratio', image.naturalWidth / image.naturalHeight);
+    }
+    if (picture !== image) picture.replaceWith(image);
+    picture = image;
+    picture.hidden = false;
+    preview.hidden = true;
+    const neighbor = album[index+direction];
+    if (neighbor && !navigator.connection?.saveData) loadDetail(neighbor, 'low');
+  }
+  // Beim Durchklicken werden übersprungene Großbilder gar nicht erst angefordert.
+  if (!quickSrc || decodedPhotos.has(photo)) showDetail();
+  else detailTimer = setTimeout(showDetail, 85);
 }
-picture.addEventListener('load', () => {
-  const album = albums.get(activeDay);
-  if (!album) return;
-  if (!album[slide].web && picture.naturalWidth && picture.naturalHeight) {
-    viewer.style.setProperty('--photo-ratio', picture.naturalWidth / picture.naturalHeight);
-  }
-  const neighbor = album[slide + direction];
-  if (neighbor && !navigator.connection?.saveData) {
-    upcoming = new Image();
-    upcoming.fetchPriority = 'low';
-    setPhotoSource(upcoming, neighbor);
-  }
-});
-picture.addEventListener('error', () => {
-  const photo = albums.get(activeDay)?.[slide];
-  if (photo && picture.hasAttribute('srcset')) {
-    picture.removeAttribute('srcset');
-    picture.removeAttribute('sizes');
-    picture.src = photo.src;
-    return;
-  }
-  viewer.style.removeProperty('--photo-ratio');
-  picture.hidden = true;
-  document.querySelector('#photo-error').hidden = false;
-});
 previous.addEventListener('click', () => displaySlide(slide-1));
 next.addEventListener('click', () => displaySlide(slide+1));
 viewer.addEventListener('keydown', event => {
@@ -264,13 +337,14 @@ function reveal(day, button) {
     if (!reducedMotion.matches) sparkle(button);
   }
   activeDay = day;
+  warmPreviews(day);
   showDayTitle(day);
   trigger = button;
   document.querySelector('#modal-day').textContent = 'Türchen '+String(day).padStart(2,'0');
   displaySlide(0);
   pending = setTimeout(() => {
     refreshCalendar();
-    if (activeDay === day && !viewer.open) viewer.showModal();
+    if (activeDay === day && !viewer.open) { viewer.showModal(); syncSnow(); }
   }, fresh && !reducedMotion.matches ? 120 : 0);
 }
 async function startCalendar() {
@@ -283,6 +357,10 @@ async function startCalendar() {
     button.dataset.motif = '#'+motifs[(i+Math.floor(i/6))%motifs.length];
     button.setAttribute('aria-haspopup','dialog');
     button.innerHTML = '<span class="num">'+day+'</span><svg class="door-icon" aria-hidden="true"><use/></svg>';
+    const warmDay = () => { if (!button.disabled) warmPreviews(day); };
+    button.addEventListener('pointerenter', warmDay);
+    button.addEventListener('pointerdown', warmDay);
+    button.addEventListener('focus', warmDay);
     button.addEventListener('click', () => reveal(day, button));
     buttons.set(day,button);
     grid.append(button);
@@ -301,7 +379,10 @@ viewer.addEventListener('click',event=>{
 });
 viewer.addEventListener('close', () => {
   activeDay = null;
-  upcoming = null;
+  ++slideRequest;
+  clearTimeout(detailTimer);
+  keepDetails([]);
+  syncSnow();
   trigger?.focus({preventScroll:true});
 });
 
@@ -342,7 +423,7 @@ function syncSnow() {
   last=0;
   toggle.setAttribute('aria-pressed',String(snowOn));
   ctx.clearRect(0,0,width,height);
-  if(snowOn&&!document.hidden) frame=requestAnimationFrame(snowfall);
+  if(snowOn&&!document.hidden&&!viewer.open) frame=requestAnimationFrame(snowfall);
 }
 toggle.addEventListener('click',()=>{snowOn=!snowOn;persist();syncSnow();});
 document.addEventListener('visibilitychange',syncSnow);
