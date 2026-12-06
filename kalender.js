@@ -324,6 +324,30 @@ viewer.addEventListener('keydown', event => {
     displaySlide(slide + (event.key === 'ArrowLeft' ? -1 : 1));
   }
 });
+const countedDoors = new Set();
+function countDoorOpening(day) {
+  if (location.protocol !== 'https:' || !location.hostname.endsWith('.github.io')) return;
+  const number = String(day).padStart(2, '0');
+  const event = 'tuerchen-' + calendarYear + '-' + number;
+  const marker = key + ':' + event;
+  function sendOnce() {
+    if (countedDoors.has(marker)) return;
+    try {
+      if (localStorage.getItem(marker)) return;
+      localStorage.setItem(marker, '1');
+    } catch { /* Ohne Browserspeicher gilt der Zähler für diesen Besuch. */ }
+    countedDoors.add(marker);
+    const query = new URLSearchParams({p:event, t:'Türchen '+number, e:'1'});
+    return fetch('https://murban.goatcounter.com/count?' + query, {
+      mode:'no-cors', credentials:'omit', cache:'no-store', referrerPolicy:'origin', keepalive:true
+    }).catch(() => {
+      countedDoors.delete(marker);
+      try { localStorage.removeItem(marker); } catch { /* Kein Browserspeicher. */ }
+    });
+  }
+  if (navigator.locks) navigator.locks.request(marker, sendOnce).catch(sendOnce);
+  else sendOnce();
+}
 function reveal(day, button) {
   refreshCalendar();
   if (button.disabled) return;
@@ -344,7 +368,11 @@ function reveal(day, button) {
   displaySlide(0);
   pending = setTimeout(() => {
     refreshCalendar();
-    if (activeDay === day && !viewer.open) { viewer.showModal(); syncSnow(); }
+    if (activeDay === day && !viewer.open) {
+      viewer.showModal();
+      syncSnow();
+      countDoorOpening(day);
+    }
   }, fresh && !reducedMotion.matches ? 120 : 0);
 }
 async function startCalendar() {
